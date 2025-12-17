@@ -1,0 +1,60 @@
+- name: Stop existing service before update
+  systemd:
+    name: soda
+    state: stopped
+  ignore_errors: yes # Prevents failure on the very first deployment
+
+- name: Ensure OpenJDK {{ java_version }} is installed
+  apt:
+    name: "openjdk-{{ java_version }}-jre-headless"
+    state: present
+    update_cache: yes
+
+- name: Get path to Java executable
+  command: which java
+  register: java_path_result
+  changed_when: false
+
+- name: Create app directory
+  file:
+    path: "{{ app_path }}"
+    state: directory
+    mode: '0755'
+
+- name: Copy JAR file with backup
+  copy:
+    src: /Users/kjewoihfe/projects/isw/sample-spring-app/target/sodas-0.0.1-SNAPSHOT.jar
+    dest: "{{ app_path }}/app.jar"
+    backup: yes  # This creates app.jar.<timestamp> if it already exists
+    mode: '0644'
+
+- name: Deploy encrypted application.yml with backup
+  template:
+    src: application.yml.j2
+    dest: "{{ app_path }}/application.yml"
+    backup: yes # This creates application.yml.<timestamp> if changed
+    mode: '0644'
+
+- name: Ensure systemd service unit exists
+  copy:
+    dest: /etc/systemd/system/soda.service
+    content: |
+      [Unit]
+      Description=Spring Soda Application
+      After=network.target
+
+      [Service]
+      ExecStart={{ java_path_result.stdout }} -jar {{ app_path }}/app.jar --spring.config.location={{ app_path }}/application.yml
+      User=root
+      Restart=always
+      Environment=JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+
+      [Install]
+      WantedBy=multi-user.target
+
+- name: Start and enable service
+  systemd:
+    name: soda
+    state: restarted
+    enabled: yes
+    daemon_reload: yes

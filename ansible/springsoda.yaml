@@ -1,0 +1,9 @@
+---
+- name: Install SpringSoda Example app
+  hosts: spring_example_hosts
+  become: yes
+  vars:
+    app_path: /opt/soda-app
+    java_version: "21"
+  roles:
+    - springsoda
