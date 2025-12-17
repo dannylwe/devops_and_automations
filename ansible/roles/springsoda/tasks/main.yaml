@@ -47,7 +47,6 @@
       ExecStart={{ java_path_result.stdout }} -jar {{ app_path }}/app.jar --spring.config.location={{ app_path }}/application.yml
       User=root
       Restart=always
-      Environment=JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
 
       [Install]
       WantedBy=multi-user.target
